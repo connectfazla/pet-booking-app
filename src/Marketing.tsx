@@ -9,7 +9,7 @@ import { money } from '../shared/domain';
 import { trialDays } from '../shared/site';
 import type { BillingInterval, MarketingPath, SiteConfig } from '../shared/site';
 import { api } from './api';
-import { Brand, Btn, ErrorText, Field, useSubmit } from './ui';
+import { Brand, Btn, CreatorCredit, ErrorText, Field, useSubmit } from './ui';
 
 const nav = [
   { to: '/features', name: 'Features' },
@@ -108,7 +108,7 @@ function MarketingFooter({ site }: { site: SiteConfig }) {
         <div><strong>Support</strong><Link to="/help">Help center</Link><Link to="/help#contact">Contact</Link><Link to="/login">Sign in</Link></div>
         <div><strong>Legal</strong><Link to="/privacy">Privacy</Link><Link to="/terms">Terms</Link></div>
       </div>
-      <div className="market-footer-end"><small>© {new Date().getFullYear()} {site.operator}</small><a href="#top">Back to top ↑</a></div>
+      <div className="market-footer-end"><small>© {new Date().getFullYear()} {site.operator}</small><CreatorCredit /><a href="#top">Back to top ↑</a></div>
     </div>
   </footer>;
 }

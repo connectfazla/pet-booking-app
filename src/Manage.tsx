@@ -10,20 +10,20 @@ import { Avatar, Btn, Empty, ErrorText, Field, KindIcon, SectionHeading, Status,
 
 export type SaveData = (data: WorkspaceData, notice: string) => void;
 
-export function Services({ data, edit }: { data: WorkspaceData; edit: (service?: Service) => void }) {
+export function Services({ data, edit }: { data: WorkspaceData; edit?: (service?: Service) => void }) {
   return <>
-    <SectionHeading title="Services" description="Set your services, appointment lengths, and prices.">
-      <Btn className="primary" onClick={() => edit()}><Plus size={19} /> Add service</Btn>
+    <SectionHeading title="Services" description={edit ? 'Set your services, appointment lengths, and prices.' : 'View appointment lengths, prices, and availability.'}>
+      {edit && <Btn className="primary" onClick={() => edit()}><Plus size={19} /> Add service</Btn>}
     </SectionHeading>
     <section className="service-grid" aria-label="Services">
       {data.services.map(service => <article className="panel service-card" key={service.id}>
         <div className="service-card-top"><KindIcon kind={service.kind} /><span className={`status ${service.active ? 'status-confirmed' : 'status-cancelled'}`}>{service.active ? 'Active' : 'Inactive'}</span></div>
         <h2>{service.name}</h2><p>{service.description || kindInfo[service.kind].name}</p>
         <div className="service-card-foot"><strong>{money(service.price)}</strong><span><Clock3 size={15} /> {service.duration} min</span>
-          <Btn className="small" onClick={() => edit(service)}>Edit <ChevronRight size={14} /></Btn></div>
+          {edit && <Btn className="small" onClick={() => edit(service)}>Edit <ChevronRight size={14} /></Btn>}</div>
       </article>)}
     </section>
-    {!data.services.length && <section className="panel"><Empty title="No services yet" description="Add your first bookable service." /></section>}
+    {!data.services.length && <section className="panel"><Empty title="No services yet" description={edit ? 'Add your first bookable service.' : 'Services added by the owner will appear here.'} /></section>}
   </>;
 }
 
@@ -98,7 +98,6 @@ export function Settings({ workspace, save, copyLink, signOut }: {
   workspace: Workspace; save: SaveData; copyLink: () => void; signOut: () => Promise<void>;
 }) {
   const { busy, error, submit } = useSubmit();
-  const [logoutError, setLogoutError] = useState('');
   return <>
     <SectionHeading title="Settings" description="Manage your business profile and online booking hours." />
     <div className="settings-grid">
@@ -138,15 +137,31 @@ export function Settings({ workspace, save, copyLink, signOut }: {
             <Btn onClick={copyLink}><Copy size={15} /> Copy link</Btn>
           </div>}
         </section>
-        <section className="panel link-settings">
-          <h2>{workspace.demo ? 'Demo workspace' : 'Your session'}</h2>
-          <p>{workspace.demo ? 'Create a workspace to use Open Paw for your own business.' : `You’re signed in to ${workspace.name}.`}</p>
-          {workspace.demo && <Link className="button primary" to="/signup">Create workspace <ArrowUpRight size={16} /></Link>}
-          <ErrorText error={logoutError} />
-          <Btn className="subtle" onClick={() => void signOut().catch(error => setLogoutError(message(error)))}><LogOut size={16} /> Sign out</Btn>
-        </section>
+        <Session workspace={workspace} signOut={signOut} />
       </div>
     </div>
+  </>;
+}
+
+type AccountProps = { workspace: Workspace; email?: string | null; signOut: () => Promise<void> };
+
+function Session({ workspace, email, signOut }: AccountProps) {
+  const { busy, error, submit } = useSubmit();
+  return <section className="panel link-settings">
+    <h2>{workspace.demo ? 'Demo workspace' : 'Your session'}</h2>
+    <p>{email ?? (workspace.demo ? 'Create a workspace to use Open Paw for your own business.' : `You’re signed in to ${workspace.name}.`)}</p>
+    {workspace.demo && <Link className="button primary" to="/signup">Create workspace <ArrowUpRight size={16} /></Link>}
+    <ErrorText error={error} />
+    <form onSubmit={event => void submit(event, signOut)}>
+      <Btn type="submit" className="subtle" disabled={busy}><LogOut size={16} /> {busy ? 'Signing out…' : 'Sign out'}</Btn>
+    </form>
+  </section>;
+}
+
+export function Account(props: AccountProps) {
+  return <>
+    <SectionHeading title="Account" description={`You’re a staff member of ${props.workspace.name}.`} />
+    <Session {...props} />
   </>;
 }
 

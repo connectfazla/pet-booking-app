@@ -16,7 +16,7 @@ db.exec(`
 
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 
-async function mail(to: string, subject: string, text: string, idempotencyKey: string, replyTo?: string) {
+export async function mail(to: string, subject: string, text: string, idempotencyKey: string, replyTo?: string) {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${mailConfig.key}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
@@ -28,7 +28,7 @@ async function mail(to: string, subject: string, text: string, idempotencyKey: s
 
 export async function sendPasswordReset(email: string) {
   if (!recoveryEnabled) throw new HttpError(503, 'Password recovery is unavailable. Contact support for help signing in.');
-  if (!db.prepare('SELECT 1 FROM accounts WHERE email = ?').get(email)) return;
+  if (!db.prepare('SELECT 1 FROM accounts WHERE email = ? AND active = 1').get(email)) return;
   const token = randomBytes(32).toString('hex');
   const hash = digest(token);
   transaction(() => {
@@ -47,13 +47,13 @@ export async function sendPasswordReset(email: string) {
 
 export function redeemPasswordReset(token: string, passwordHash: string) {
   return transaction(() => {
-    const row = db.prepare(`SELECT a.email, a.workspaceId FROM password_resets r
-      JOIN accounts a ON a.email = r.email WHERE r.token = ? AND r.expires > ?`)
-      .get(digest(token), Date.now()) as { email: string; workspaceId: string } | undefined;
+    const row = db.prepare(`SELECT a.email FROM password_resets r
+      JOIN accounts a ON a.email = r.email WHERE r.token = ? AND r.expires > ? AND a.active = 1`)
+      .get(digest(token), Date.now()) as { email: string } | undefined;
     if (!row) throw new HttpError(400, 'This reset link has expired or has already been used.');
     db.prepare('UPDATE accounts SET password = ? WHERE email = ?').run(passwordHash, row.email);
     db.prepare('DELETE FROM password_resets WHERE email = ?').run(row.email);
-    db.prepare('DELETE FROM sessions WHERE workspaceId = ?').run(row.workspaceId);
+    db.prepare('DELETE FROM sessions WHERE accountEmail = ?').run(row.email);
   });
 }
 

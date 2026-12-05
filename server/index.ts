@@ -1,11 +1,13 @@
-import { createHash, randomBytes, scrypt as deriveKey, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
 import express, { Router } from 'express';
-import type { ErrorRequestHandler, Request, Response } from 'express';
+import type { ErrorRequestHandler, Request } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { billingInfo, refreshBilling, requireBookingAccess, siteConfig, startCheckout, startPortal, stripeWebhook } from './billing.ts';
 import { demoEnabled, publicOrigin, setting } from './config.ts';
+import { clearSession, currentWorkspace, isSuspended, recordAudit, requireOwner, requireWorkspace, secureCookies, setSession } from './access.ts';
+import { hashPassword, verifyPassword } from './security.ts';
+import { teamRouter } from './team.ts';
+import { adminRouter } from './admin.ts';
 import { HttpError } from './errors.ts';
 import { redeemPasswordReset, saveSupportRequest, sendPasswordReset } from './mail.ts';
 import { serveWeb } from './web.ts';
@@ -20,13 +22,6 @@ import type { Tenant } from './store.ts';
 const app = express();
 const api = Router();
 const port = Number(process.env.PORT ?? 3001);
-const secureCookies = publicOrigin?.startsWith('https:') || process.env.NODE_ENV === 'production';
-const scrypt = promisify(deriveKey);
-const cookieName = 'pawdesk_session';
-const sessionAge = 14 * 24 * 60 * 60 * 1000;
-const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, secure: secureCookies, path: '/' };
-const key = (token: string) => createHash('sha256').update(token).digest('hex');
-
 app.disable('x-powered-by');
 if (setting('TRUST_PROXY') === '1') app.set('trust proxy', 1);
 app.use((_req, res, next) => {
@@ -84,38 +79,10 @@ const settingsInput = z.object({
   days: z.array(z.number().int().min(0).max(6)).min(1, 'Choose at least one opening day.').max(7),
 }).refine(value => minutes(value.closeTime) - minutes(value.openTime) >= 15, 'Closing time must be at least 15 minutes after opening.');
 
-function sessionToken(req: Request) {
-  return req.headers.cookie?.match(/(?:^|;\s*)pawdesk_session=([a-f0-9]{64})(?:;|$)/)?.[1];
-}
-
-function currentWorkspace(req: Request) {
-  const token = sessionToken(req);
-  if (!token) return undefined;
-  const session = db.prepare('SELECT workspaceId FROM sessions WHERE token = ? AND expires > ?').get(key(token), Date.now()) as { workspaceId: string } | undefined;
-  return session && workspaceById(session.workspaceId);
-}
-
-function requireWorkspace(req: Request) {
-  const workspace = currentWorkspace(req);
-  if (!workspace) throw new HttpError(401, 'Sign in to open your workspace.');
-  return workspace;
-}
-
 function requirePublicWorkspace(req: Request) {
   const workspace = workspaceBySlug(String(req.params.slug));
-  if (!workspace) throw new HttpError(404, 'This booking page is unavailable.');
+  if (!workspace || isSuspended(workspace.id)) throw new HttpError(404, 'This booking page is unavailable.');
   return workspace;
-}
-
-function setSession(req: Request, res: Response, workspaceId: string) {
-  const token = randomBytes(32).toString('hex');
-  const oldToken = sessionToken(req);
-  transaction(() => {
-    db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now());
-    if (oldToken) db.prepare('DELETE FROM sessions WHERE token = ?').run(key(oldToken));
-    db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(key(token), workspaceId, Date.now() + sessionAge);
-  });
-  res.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionAge });
 }
 
 function limit(max: number) {
@@ -123,19 +90,22 @@ function limit(max: number) {
     message: { error: 'Too many requests. Wait a few minutes and try again.' } });
 }
 
+api.use('/admin', adminRouter);
+api.use(teamRouter);
+
 api.get('/health', (_req, res) => {
   db.prepare('SELECT 1').get();
   res.json({ status: 'ok' });
 });
 api.get('/site', async (_req, res) => res.json(await siteConfig()));
-api.get('/billing', (req, res) => res.json(billingInfo(requireWorkspace(req))));
-api.post('/billing/refresh', limit(50), async (req, res) => res.json(await refreshBilling(requireWorkspace(req))));
+api.get('/billing', (req, res) => res.json(billingInfo(requireOwner(req))));
+api.post('/billing/refresh', limit(50), async (req, res) => res.json(await refreshBilling(requireOwner(req))));
 api.post('/billing/checkout', limit(25), async (req, res) => {
-  const workspace = requireWorkspace(req);
+  const workspace = requireOwner(req);
   const { interval } = z.object({ interval: z.enum(billingIntervals) }).parse(req.body);
   res.json({ url: await startCheckout(workspace, interval) });
 });
-api.post('/billing/portal', limit(25), async (req, res) => res.json({ url: await startPortal(requireWorkspace(req)) }));
+api.post('/billing/portal', limit(25), async (req, res) => res.json({ url: await startPortal(requireOwner(req)) }));
 
 api.post('/support', limit(8), async (req, res) => {
   const input = z.object({
@@ -154,8 +124,7 @@ api.post('/demo', limit(20), (req, res) => {
   if (existing) return res.json(workspaceData(existing));
   if (!demoEnabled) throw new HttpError(403, 'Demo workspaces are disabled.');
   const workspace = seedDemo();
-  setSession(req, res, workspace.id);
-  res.status(201).json(workspaceData(workspace));
+  res.status(201).json(workspaceData(setSession(req, res, workspace, null)));
 });
 
 api.post('/auth/signup', limit(20), async (req, res) => {
@@ -163,34 +132,31 @@ api.post('/auth/signup', limit(20), async (req, res) => {
     business: name, owner: name, email, timezone, password,
     agreedToTerms: z.literal('on', { error: 'Accept the Terms to create a workspace.' }),
   }).parse(req.body);
-  const salt = randomBytes(16).toString('hex');
-  const hash = (await scrypt(input.password, salt, 64) as Buffer).toString('hex');
+  const hash = await hashPassword(input.password);
   const workspace = transaction(() => {
     if (db.prepare('SELECT 1 FROM accounts WHERE email = ?').get(input.email)) {
       throw new HttpError(409, 'An account already uses this email.');
     }
     const created = createWorkspace(input.business, input.owner, input.timezone);
-    db.prepare('INSERT INTO accounts VALUES (?, ?, ?)').run(input.email, `${salt}:${hash}`, created.id);
+    db.prepare('INSERT INTO accounts(email,password,workspaceId) VALUES (?,?,?)').run(input.email, hash, created.id);
     db.prepare('INSERT INTO agreements VALUES (?, ?, ?)').run(input.email, termsRevision, Date.now());
     seedServices(created.id);
     billingInfo(created);
+    recordAudit(input.email, 'workspace.created', created.id);
     return created;
   });
-  setSession(req, res, workspace.id);
-  res.status(201).json(workspaceData(workspace));
+  res.status(201).json(workspaceData(setSession(req, res, workspace, input.email)));
 });
 
 api.post('/auth/login', limit(30), async (req, res) => {
   const input = z.object({ email, password: z.string().min(1).max(128) }).parse(req.body);
   const account = db.prepare('SELECT password, workspaceId FROM accounts WHERE email = ?').get(input.email) as
     { password: string; workspaceId: string } | undefined;
-  const [salt, hash] = account?.password.split(':') ?? ['pawdesk-auth', '0'.repeat(128)];
-  const candidate = await scrypt(input.password, salt, 64) as Buffer;
-  if (!timingSafeEqual(candidate, Buffer.from(hash, 'hex')) || !account) {
+  if (!await verifyPassword(input.password, account?.password) || !account ||
+      !db.prepare('SELECT 1 FROM accounts WHERE email = ? AND password = ? AND active = 1').get(input.email, account.password)) {
     throw new HttpError(401, 'That email and password don’t match.');
   }
-  setSession(req, res, account.workspaceId);
-  res.json(workspaceData(workspaceById(account.workspaceId)!));
+  res.json(workspaceData(setSession(req, res, workspaceById(account.workspaceId)!, input.email)));
 });
 
 api.post('/auth/forgot-password', limit(10), async (req, res) => {
@@ -203,34 +169,33 @@ api.post('/auth/forgot-password', limit(10), async (req, res) => {
 
 api.post('/auth/reset-password', limit(15), async (req, res) => {
   const input = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/, 'Use the link from your reset email.'), password }).parse(req.body);
-  const salt = randomBytes(16).toString('hex');
-  const hash = (await scrypt(input.password, salt, 64) as Buffer).toString('hex');
-  redeemPasswordReset(input.token, `${salt}:${hash}`);
-  res.clearCookie(cookieName, cookieOptions).status(204).end();
+  const hash = await hashPassword(input.password);
+  redeemPasswordReset(input.token, hash);
+  clearSession(req, res);
+  res.status(204).end();
 });
 
 api.post('/auth/logout', (req, res) => {
-  const token = sessionToken(req);
-  if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(key(token));
-  res.clearCookie(cookieName, cookieOptions).status(204).end();
+  clearSession(req, res);
+  res.status(204).end();
 });
 
 api.put('/workspace', (req, res) => {
-  const workspace = requireWorkspace(req);
+  const workspace = requireOwner(req);
   const input = settingsInput.parse(req.body);
   db.prepare('UPDATE workspaces SET name = ?, owner = ?, timezone = ?, openTime = ?, closeTime = ?, days = ?, published = ? WHERE id = ?')
     .run(input.name, input.owner, input.timezone, input.openTime, input.closeTime, JSON.stringify([...new Set(input.days)]), Number(input.published), workspace.id);
-  res.json(workspaceData(workspaceById(workspace.id)!));
+  res.json(workspaceData({ ...workspaceById(workspace.id)!, access: workspace.access }));
 });
 
 api.post('/services', (req, res) => {
-  const workspace = requireWorkspace(req);
+  const workspace = requireOwner(req);
   saveService(workspace.id, serviceInput.parse(req.body));
   res.status(201).json(workspaceData(workspace));
 });
 
 api.put('/services/:id', (req, res) => {
-  const workspace = requireWorkspace(req);
+  const workspace = requireOwner(req);
   const id = String(req.params.id);
   if (!serviceById(workspace.id, id)) throw new HttpError(404, 'Service not found.');
   saveService(workspace.id, serviceInput.parse(req.body), id);

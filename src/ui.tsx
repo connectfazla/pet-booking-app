@@ -28,6 +28,10 @@ export function Brand({ to = '/' }: { to?: string }) {
   return <Link className="brand" to={to} aria-label="Open Paw home"><img src="/open-paw.svg" width="36" height="36" alt="" /><span>Open Paw</span></Link>;
 }
 
+export function CreatorCredit() {
+  return <small className="creator-credit">Built by <a href="https://fazla.dev">Fazla</a> at <a href="https://ortha.studio">Ortha Studio</a></small>;
+}
+
 export function Btn({ children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" className={`button ${className}`} {...props}>{children}</button>;
 }

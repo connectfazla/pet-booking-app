@@ -1,0 +1,15 @@
+.team-layout, .team-roster, .team-invite-link { display: grid; gap: 16px; }
+.team-layout { max-inline-size: 1120px; }
+.team-invite-form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.team-invite-form .field { flex: 1 1 240px; max-inline-size: 480px; }
+.team-invite-link { gap: 9px; padding-block-start: 14px; border-block-start: 1px solid var(--line); }
+.team-invite-link p, .team-person strong { overflow-wrap: anywhere; }
+.team-invite-link .field { max-inline-size: 640px; }
+.team-invite-link p, .team-invite-link .muted, .team-empty { font-size: .875rem; }
+.team-roster { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; }
+.team-list { list-style: none; padding: 0; margin: 0; }
+.team-list li { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-block-start: 1px solid var(--line); }
+.team-person { display: grid; gap: 3px; flex: 1; min-inline-size: 0; font-size: .9rem; }
+.team-person small, .team-empty { color: var(--muted); }
+.team-empty { padding: 14px 18px 18px; border-block-start: 1px solid var(--line); }
+.team-layout > [role='status']:empty { position: absolute; }

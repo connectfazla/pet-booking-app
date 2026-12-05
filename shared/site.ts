@@ -33,20 +33,20 @@ export interface BillingInfo {
 
 export const marketingPages = {
   '/': {
-    title: 'Open Paw — Online booking for pet-care businesses',
-    description: 'Give pet parents a booking link and keep every appointment, service, client and pet in one workspace.',
+    title: 'Open Paw | Self-Hosted Pet Care Booking Software',
+    description: 'Schedule pet grooming, dog walking, daycare, and pet sitting with Open Paw. Share a booking link and manage appointments and pet records from your phone.',
   },
   '/features': {
-    title: 'Features — Open Paw',
-    description: 'See how Open Paw connects online bookings, your calendar, services and pet records.',
+    title: 'Pet Care Scheduling and Booking Features | Open Paw',
+    description: 'Explore the booking calendar, service menu, pet profiles, and care notes. See how pet parents request a visit and how you confirm or reschedule it.',
   },
   '/pricing': {
-    title: 'Pricing — Open Paw',
-    description: 'One Open Paw plan for your pet-care business, with monthly and annual billing and a 14-day trial.',
+    title: 'Pet Care Booking Software Pricing | Open Paw',
+    description: 'Compare monthly and annual pricing for Open Paw Studio. See what the pet care booking subscription includes and how trials and renewals work.',
   },
   '/help': {
-    title: 'Help & contact — Open Paw',
-    description: 'Find answers about setting up Open Paw, managing bookings, and contacting support.',
+    title: 'Booking Help and Workspace Support | Open Paw',
+    description: 'Get help setting up your pet care workspace, publishing your booking page, and installing the mobile app. Contact Open Paw support with account or billing questions.',
   },
   '/privacy': {
     title: 'Privacy policy — Open Paw',

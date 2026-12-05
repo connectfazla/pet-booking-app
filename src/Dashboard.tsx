@@ -65,7 +65,7 @@ export function Overview({ data, today, newBooking, inspect, copyLink }: {
           <div className="booking-link-actions">{workspace.published ? <>
             <Link className="button small" to={bookingPath(workspace.slug)} target="_blank" rel="noopener">Booking page <ExternalLink size={15} /></Link>
             <IconButton onClick={copyLink} aria-label="Copy booking link" title="Copy booking link"><Copy size={17} /></IconButton>
-          </> : <Link className="button small" to="/app/settings">Publishing settings <ArrowRight size={15} /></Link>}</div>
+          </> : data.access.role === 'owner' && <Link className="button small" to="/app/settings">Publishing settings <ArrowRight size={15} /></Link>}</div>
         </section>
         <section className="panel summary-panel" aria-label="Workspace metrics">
           <header className="panel-heading"><h2>At a glance</h2></header>

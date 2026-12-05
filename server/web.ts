@@ -24,7 +24,7 @@ export async function serveWeb(app: Express, port: number) {
   void siteConfig().catch(() => undefined);
 
   app.get('/robots.txt', (_req, res) => res.type('text').send(
-    `User-agent: *\nDisallow: /app\nDisallow: /api/\nDisallow: /book/\nDisallow: /login\nDisallow: /signup\nDisallow: /demo\nDisallow: /forgot-password\nDisallow: /reset-password\nSitemap: ${origin}/sitemap.xml\n`,
+    `User-agent: *\nDisallow: /app\nDisallow: /api/\nDisallow: /admin\nDisallow: /join\nDisallow: /book/\nDisallow: /login\nDisallow: /signup\nDisallow: /demo\nDisallow: /forgot-password\nDisallow: /reset-password\nSitemap: ${origin}/sitemap.xml\n`,
   ));
   app.get('/sitemap.xml', (_req, res) => res.type('application/xml').send(
     `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(marketingPages)
@@ -79,7 +79,7 @@ export async function serveWeb(app: Express, port: number) {
       pages.set(page, html);
       return res.type('html').send(html);
     }
-    const isAppPath = /^\/(?:app(?:\/|$)|book\/[^/]+\/?$|(?:login|signup|demo|forgot-password|reset-password|bookings|calendar|clients|services|settings)\/?$)/.test(path);
+    const isAppPath = /^\/(?:app(?:\/|$)|book\/[^/]+\/?$|(?:admin|join|login|signup|demo|forgot-password|reset-password|bookings|calendar|clients|services|settings)\/?$)/.test(path);
     res.set('X-Robots-Tag', 'noindex').status(isAppPath ? 200 : 404).type('html').send(template);
   });
 }

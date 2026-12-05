@@ -2,11 +2,12 @@
   <img src="public/open-paw.svg" width="72" height="72" alt="">
 </p>
 
-<h1 align="center">Open Paw</h1>
+<h1 align="center">Open Paw | Self-Hosted Pet Care Booking Software</h1>
 
-<p align="center">Self-hosted appointment booking for groomers, dog walkers, daycares, and pet sitters.</p>
+<p align="center">Online appointment scheduling for pet groomers, dog walkers, daycares, and pet sitters.</p>
 
 <p align="center">
+  <a href="#features">Features</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#self-hosting">Self-hosting</a> ·
   <a href="#mobile-app">Mobile app</a> ·
@@ -16,6 +17,18 @@
 ![The Open Paw demo. A business owner sees the daily schedule on desktop while a pet parent chooses a service on a phone.](docs/images/open-paw-preview.webp)
 
 Give pet parents a booking link. They can choose a service, see available times, and send a request without creating an account. In the private workspace, the business can confirm the appointment and keep the pet’s care notes with the booking.
+
+## Features
+
+| Feature | What you can do |
+| --- | --- |
+| Online booking | Publish a mobile booking page with live availability. Clients choose a service, add pet details, and receive a request reference. |
+| Scheduling | Create and confirm appointments, reschedule or cancel visits, and see the day or week in the calendar. |
+| Client and pet directory | Keep contact information, pet profiles, and appointment care notes together. |
+| Team access | Owners invite staff, revoke pending links, and remove members. Staff manage appointments and clients. Owners control services, publishing, team membership, and billing. |
+| Platform administration | Search workspaces by business or owner, review staff counts and recorded billing status, suspend or reactivate access, and review the platform audit log. |
+| Installable app | Install on supported mobile or desktop browsers. Open the app shell offline and reconnect for live bookings. |
+| Optional integrations | Enable Stripe subscriptions and the customer portal, or use Resend for password recovery, invitations, and support mail. |
 
 ## Quick start
 
@@ -72,6 +85,22 @@ The health endpoint at `GET /api/health` checks the database connection. Include
 
 Existing Pawdesk installations can keep their `PAWDESK_*` settings and `data/pawdesk.sqlite` database. The corresponding `OPEN_PAW_*` settings take precedence.
 
+### Platform administration
+
+From the server checkout, use the same database configuration as the running app. Provision a platform administrator locally and store the generated password in your password manager.
+
+```sh
+npm run admin:create -- operator@example.com
+```
+
+Sign in at `/admin` on your HTTPS installation. Platform accounts have separate credentials and sessions from business accounts. To replace an admin password and sign out existing admin sessions, rerun the command with `--reset` after the email address.
+
+An administrator can search workspaces, suspend access to a business workspace and its public booking page, and reactivate it later. Suspension signs out its team. Stripe subscription charges are managed separately. The audit log records operator sign-ins and sign-outs, admin provisioning and resets, workspace creation and suspension changes, and team invitation and membership changes.
+
+### Staff invitations
+
+In a business workspace, open **Team** and enter a staff email address. Share the generated link directly with the recipient, or configure Resend for automatic delivery. Links are single-use and expire after seven days. Creating a fresh invitation for the same address replaces the previous link. Removing a staff member signs out their sessions. Each active business account belongs to one workspace.
+
 ### Optional integrations
 
 The calendar, client directory, and public booking flow work with SQLite alone.
@@ -126,3 +155,10 @@ The suite starts its own HTTPS endpoint and in-memory database. It exercises sig
 - Mobile appointment hierarchy and navigation. [Fresha appointments on Mobbin](https://mobbin.com/screens/95504603-982b-41db-81ab-e8b7d9216501)
 - Available time controls. [Calendly on Mobbin](https://mobbin.com/screens/57876292-340c-408a-9563-fe0ab9f5dcbd)
 - Pet photography. [Golden retriever](https://images.unsplash.com/photo-1633722715463-d30f4f325e24) · [Beagle](https://images.unsplash.com/photo-1543466835-00a7907e9de1) · [Cat](https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba) · [French bulldog](https://images.unsplash.com/photo-1583337130417-3346a1be7dee) · [Puppy](https://images.unsplash.com/photo-1552053831-71594a27632d)
+
+
+## Authors and license
+
+Built by [Fazla](https://fazla.dev) at [Ortha Studio](https://ortha.studio).
+
+Open Paw’s source code is available under the [MIT License](LICENSE). Bundled photography, fonts, and dependencies retain their respective licenses.

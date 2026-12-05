@@ -145,9 +145,9 @@ function clientsFor(workspaceId: string): Client[] {
   return clients.map(client => ({ ...client, pets: groups.get(client.id) ?? [] }));
 }
 
-export function workspaceData({ id, ...workspace }: Tenant): WorkspaceData {
+export function workspaceData({ id, access, ...workspace }: Tenant & Pick<WorkspaceData, 'access'>): WorkspaceData {
   return {
-    workspace,
+    workspace, access,
     services: servicesFor(id),
     bookings: db.prepare(`${bookingSelect} WHERE b.workspaceId = ? ORDER BY b.date, b.time`).all(id) as unknown as Booking[],
     clients: clientsFor(id),

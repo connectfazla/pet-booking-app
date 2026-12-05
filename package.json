@@ -2,6 +2,7 @@
   "name": "open-paw",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.16.0"
@@ -12,6 +13,7 @@
     "dev:web": "vite --host 0.0.0.0",
     "check": "tsc --noEmit",
     "build": "npm run check && vite build && vite build --ssr src/marketing-entry.tsx --outDir dist/.ssr",
+    "admin:create": "node --env-file-if-exists=.env --experimental-strip-types server/admin-cli.ts",
     "start": "node --env-file-if-exists=.env --experimental-strip-types server/index.ts",
     "test:e2e": "npm run build && playwright test"
   },

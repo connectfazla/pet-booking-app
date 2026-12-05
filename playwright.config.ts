@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { defineConfig, devices } from '@playwright/test';
 
+process.env.OPEN_PAW_E2E_PASSWORD ??= randomUUID();
 const port = 4187;
 const baseURL = 'https://localhost:4186';
 
@@ -8,7 +10,7 @@ export default defineConfig({
   workers: 3,
   use: { baseURL, ignoreHTTPSErrors: true, trace: 'retain-on-failure' },
   webServer: [{
-    command: 'node --experimental-strip-types server/index.ts',
+    command: 'node --experimental-strip-types tests/start-server.ts',
     url: `http://localhost:${port}/api/health`,
     env: {
       PORT: String(port), NODE_ENV: 'production', OPEN_PAW_ORIGIN: baseURL, OPEN_PAW_DB: ':memory:',

@@ -388,7 +388,9 @@ small { font-size: .79rem; }
 .public-header, .public-footer { width: min(100%, 1110px); margin-inline: auto; }
 .public-header { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 22px; border-block-end: 1px solid var(--line); }
 .public-header > span, .public-footer { display: flex; gap: .4rem; align-items: center; color: var(--muted); font-size: .83rem; font-weight: 690; }
-.public-footer { justify-content: center; margin-block-start: auto; padding: 1.5rem 1rem max(1.5rem, env(safe-area-inset-bottom)); }
+.creator-credit a { text-decoration: underline; text-underline-offset: .18em; }
+.public-footer > span { display: flex; align-items: center; gap: .4rem; }
+.public-footer { flex-wrap: wrap; gap: .55rem 1.25rem; justify-content: center; margin-block-start: auto; padding: 1.5rem 1rem max(1.5rem, env(safe-area-inset-bottom)); }
 .public-content {
   display: grid; grid-template-columns: minmax(230px, .78fr) minmax(0, 1.42fr); align-items: start; gap: clamp(1rem, 4vw, 3rem);
   width: min(100%, 1110px); margin-inline: auto; padding: clamp(1.25rem, 4vw, 2.6rem) 22px;

@@ -164,7 +164,7 @@ export async function startCheckout(workspace: Tenant, interval: BillingInterval
     const row = billingRow(workspace.id);
     let customerId = row.customerId;
     if (!customerId) {
-      const account = db.prepare('SELECT email FROM accounts WHERE workspaceId = ?').get(workspace.id) as { email: string } | undefined;
+      const account = db.prepare("SELECT email FROM accounts WHERE workspaceId = ? AND role = 'owner' AND active = 1").get(workspace.id) as { email: string } | undefined;
       const customer = await provider.customers.create({
         email: account?.email, name: workspace.name, metadata: { pawdeskWorkspace: workspace.id },
       }, { idempotencyKey: `pawdesk-customer-${workspace.id}` });

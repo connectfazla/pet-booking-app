@@ -52,7 +52,13 @@ export interface Client {
   pets: { id: string; name: string; species: Species; breed: string }[];
 }
 
+export interface WorkspaceAccess {
+  role: 'owner' | 'staff';
+  email: string | null;
+}
+
 export interface WorkspaceData {
+  access: WorkspaceAccess;
   workspace: Workspace;
   bookings: Booking[];
   services: Service[];

@@ -102,7 +102,7 @@
 .market-footer-grid > div > a:not(.brand) { color: #d1cede; font-size: .86rem; }
 .market-footer-grid a:hover, .market-footer-end a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .market-footer-brand p { color: #d1cede; font-size: .87rem; }
-.market-footer-end { display: flex; justify-content: space-between; align-items: center; gap: .65rem; color: #d1cede; margin-block-start: 25px; padding-block-start: .83rem; border-block-start: 1px solid #454253; font-size: .78rem; }
+.market-footer-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .65rem; color: #d1cede; margin-block-start: 25px; padding-block-start: .83rem; border-block-start: 1px solid #454253; font-size: .78rem; }
 
 .market-page-intro { padding-block: clamp(26px, 5.5vw, 67px) 34px; }
 .market-page-intro h1, .legal-page h1, .market-not-found h1 { font-size: clamp(2.75rem, 6.4vw, 5.35rem); line-height: 1.01; }

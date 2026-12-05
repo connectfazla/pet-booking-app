@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { addDays, formatDate, formatTime, localDateTime, money } from '../shared/domain';
 import type { Booking, PublicPage, Service, Workspace } from '../shared/domain';
 import { ApiError, api, message } from './api';
-import { Brand, Btn, Empty, ErrorText, Field, KindIcon, PageState, WeekPicker, useSubmit } from './ui';
+import { Brand, Btn, CreatorCredit, Empty, ErrorText, Field, KindIcon, PageState, WeekPicker, useSubmit } from './ui';
 
 type Receipt = Pick<Booking, 'id' | 'date' | 'time' | 'status'>;
 
@@ -145,7 +145,7 @@ function BookingBackground({ children }: { children: ReactNode }) {
   return <div className="public-page">
     <header className="public-header"><Brand /><span><ShieldCheck size={17} /> Online booking</span></header>
     {children}
-    <footer className="public-footer"><PawPrint size={15} /> Booking powered by Open Paw</footer>
+    <footer className="public-footer"><span><PawPrint size={15} /> Booking powered by Open Paw</span><CreatorCredit /></footer>
   </div>;
 }
 

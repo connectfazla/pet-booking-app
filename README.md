@@ -1,57 +1,128 @@
-# Pawdesk
+<p align="center">
+  <img src="public/open-paw.svg" width="72" height="72" alt="">
+</p>
 
-Pawdesk is a pet-care booking SaaS built with React, TypeScript, Node.js, Express, and SQLite. Businesses get a private workspace and a public booking URL. Clients choose a service, see available times, and submit an appointment request.
+<h1 align="center">Open Paw</h1>
 
-## Run locally
+<p align="center">Self-hosted appointment booking for groomers, dog walkers, daycares, and pet sitters.</p>
 
-Use Node.js 22.16 or newer.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#self-hosting">Self-hosting</a> ·
+  <a href="#mobile-app">Mobile app</a> ·
+  <a href="#development">Development</a>
+</p>
+
+![The Open Paw demo. A business owner sees the daily schedule on desktop while a pet parent chooses a service on a phone.](docs/images/open-paw-preview.webp)
+
+Give pet parents a booking link. They can choose a service, see available times, and send a request without creating an account. In the private workspace, the business can confirm the appointment and keep the pet’s care notes with the booking.
+
+## Quick start
+
+From a checkout of this repository, use **Node.js 22.16 or newer** and npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). Use **Try the demo** to browse sample appointments or **Get started** to register a business. Each account has its own booking link, schedule, services, and client directory. Publish the booking page in Settings when it’s ready to share.
+Open the [local app](http://localhost:5173).
 
-## Booking workflow
+- **Try the demo** to see Sunny Paws Studio with sample pets, services, and appointments. [Open the local demo](http://localhost:5173/demo)
+- Choose **Get started** to create your own workspace. Review **Services**, set your time zone and opening hours in **Settings**, then turn on **Publish my online booking page**. The shareable link appears on Overview. [Create a local workspace](http://localhost:5173/signup)
 
-- **Workspace** shows the daily schedule, weekly calendar, booking history, client and pet records, and recently completed service revenue.
-- **Online booking** lets customers request a timeslot on a business’s public page. The business can confirm, reschedule, complete, or cancel appointments.
-- **Settings** control the business name, local time zone, opening hours, and whether the public page is published.
-- A workspace has one shared schedule. Appointment times use the workspace’s time zone, and new appointments must fit within business hours, up to 90 days ahead. Prices use USD and are recorded on each booking.
+## How booking works
 
-## Production build and PWA
+| For the business | For the pet parent |
+| --- | --- |
+| Set service descriptions, prices, durations, and opening hours. | Open the public page and choose a service. |
+| See pending requests alongside confirmed appointments in the calendar. | Pick an available time and enter contact information, pet details, and care notes. |
+| Confirm, reschedule, complete, or cancel a visit. Search the client and pet directory for previous visitors. | Get an on-screen reference once the request reaches the workspace. |
+
+Each workspace has one shared schedule. Times follow the business’s time zone, and requests can be made up to 90 days ahead. Prices are in USD. A booking records the service price and duration at the time it is made.
+
+## Self-hosting
+
+The production build serves the web app, its public pages, and the Express API from one Node process. Put that process behind an **HTTPS reverse proxy** and store the SQLite database on a persistent volume.
 
 ```sh
+npm ci --include=dev
 npm run build
 npm start
 ```
 
-Open [http://localhost:3001](http://localhost:3001). The production build includes the PWA manifest, icons, and service worker. Install from the browser menu or use **Install app** in Pawdesk. The app shell is available offline after a successful online visit. Booking data and changes require a connection.
+The default port is `3001`. For a local production-build preview, open [localhost:3001](http://localhost:3001). For a hosted instance, set the following values in the process environment or a local `.env` file. Replace the example origin with your public HTTPS address.
 
-For a hosted instance, deploy behind HTTPS, set `NODE_ENV=production` and `PAWDESK_ORIGIN` to the public origin, and retain the SQLite database across restarts. The optional environment variables are:
+```dotenv
+NODE_ENV=production
+OPEN_PAW_ORIGIN=https://booking.example.com
+OPEN_PAW_DB=./data/open-paw.sqlite
+```
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `PORT` | `3001` | Node HTTP port |
-| `PAWDESK_DB` | `data/pawdesk.sqlite` | SQLite file on writable, persistent storage |
-| `PAWDESK_ORIGIN` | Request origin | Canonical URL used to check write requests |
-| `PAWDESK_TRUST_PROXY` | Off | Set to `1` for exactly one trusted reverse proxy |
-| `PAWDESK_DISABLE_DEMO` | Off | Set to `1` to disable new demo workspaces |
-| `PAWDESK_OPERATOR` | Pawdesk | Business name displayed in the footer and legal pages |
-| `STRIPE_SECRET_KEY` | Unset | Stripe key for subscription checkout and the billing portal |
-| `STRIPE_WEBHOOK_SECRET` | Unset | Signing secret for `/api/billing/webhook` |
-| `STRIPE_MONTH_PRICE` and `STRIPE_YEAR_PRICE` | Unset | Active fixed USD prices with monthly and annual billing intervals |
-| `RESEND_API_KEY` and `PAWDESK_MAIL_FROM` | Unset | Email delivery and verified sender for password recovery and support |
-| `PAWDESK_SUPPORT_EMAIL` | Unset | Address that receives support notifications |
+| Setting | Purpose |
+| --- | --- |
+| `PORT` | HTTP port used by Node. Defaults to `3001`. |
+| `OPEN_PAW_ORIGIN` | Public origin used for same-origin writes, account recovery links, and billing redirects. |
+| `OPEN_PAW_DB` | Writable SQLite file. New installations default to `data/open-paw.sqlite`. |
+| `OPEN_PAW_TRUST_PROXY` | Set to `1` when exactly one trusted reverse proxy sits in front of Node. |
+| `OPEN_PAW_DISABLE_DEMO` | Set to `1` to disable creation of new demo workspaces. |
+| `OPEN_PAW_OPERATOR` | Operator name displayed in the footer and legal pages. Defaults to Open Paw. |
 
-Configure all Stripe settings and `PAWDESK_ORIGIN` together to activate subscriptions. Enable the Stripe customer portal and send `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `invoice.paid`, and `invoice.payment_failed` events to the webhook. The Stripe catalog supplies the public prices, and the app grants eligible workspaces a 14-day trial from signup. Businesses collect payment for their pet-care appointments separately.
+The health endpoint at `GET /api/health` checks the database connection. Include the database in your backups. SQLite’s online backup command can take a consistent snapshot while the app is running.
 
-Password recovery uses the Resend settings and the public origin. The support form saves requests to SQLite and forwards them when the support email is configured.
+Existing Pawdesk installations can keep their `PAWDESK_*` settings and `data/pawdesk.sqlite` database. The corresponding `OPEN_PAW_*` settings take precedence.
 
-## Design references
+### Optional integrations
+
+The calendar, client directory, and public booking flow work with SQLite alone.
+
+| Integration | Configuration and behavior |
+| --- | --- |
+| **Resend** | Set `RESEND_API_KEY`, `OPEN_PAW_MAIL_FROM` (a verified sender), and `OPEN_PAW_ORIGIN` for password recovery. Add `OPEN_PAW_SUPPORT_EMAIL` to forward support requests. The support form also saves requests in SQLite. |
+| **Stripe Billing** | Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_MONTH_PRICE`, `STRIPE_YEAR_PRICE`, and `OPEN_PAW_ORIGIN`. Use active, fixed USD recurring prices and enable the customer portal. Eligible new workspaces receive a 14-day trial. Businesses collect payment for pet-care visits separately. |
+
+For Stripe, point a signed webhook at `/api/billing/webhook` and subscribe it to these events.
+
+```text
+checkout.session.completed
+checkout.session.async_payment_succeeded
+customer.subscription.created
+customer.subscription.updated
+customer.subscription.deleted
+invoice.paid
+invoice.payment_failed
+```
+
+## Mobile app
+
+Open Paw is an installable Progressive Web App. On Android or a supported desktop browser, choose **Install app** in the workspace. On a phone, workspace tools are under **More**. On iPhone or iPad, use **Share → Add to Home Screen** in Safari.
+
+After a successful online visit, the installed app can open offline. Availability, client records, and appointment changes require a connection. Booking details entered in an open form survive a temporary disconnect. App updates wait until open windows close. Supported launchers also offer **Calendar** and **Bookings** shortcuts.
+
+## Development
+
+The frontend uses React, TypeScript, Vite, Radix UI, Lucide icons, and Geist typography. Express and SQLite serve the API. Workbox manages the service worker through `vite-plugin-pwa`.
+
+| Directory | Contents |
+| --- | --- |
+| [src](src) | Workspace, public booking flow, storefront, and shared UI components |
+| [server](server) | HTTP API, SQLite storage, account recovery, billing, and server-rendered storefront |
+| [shared](shared) | Domain types, date and time helpers, and site metadata |
+| [tests](tests) | Playwright scenarios for desktop Chromium, Android Chromium, and iPhone WebKit |
+
+Run the type checker with `npm run check`. To verify the production build end to end, install OpenSSL and the Playwright browsers, then run the suite.
+
+```sh
+npx playwright install chromium webkit
+npm run test:e2e
+```
+
+The suite starts its own HTTPS endpoint and in-memory database. It exercises signup, booking requests and confirmation, keyboard focus, narrow-screen layouts, offline recovery, and service-worker updates.
+
+## Design and photography
 
 - Service-first booking and date selection. [Rover on Mobbin](https://mobbin.com/flows/3126179f-08e2-41d0-acfe-8c918862edec)
 - Workspace typography, calendar controls, and service information. [Fresha calendar on Mobbin](https://mobbin.com/screens/58f5f0d0-1285-4bbe-b90f-d71d510ba584) · [Fresha service selection on Mobbin](https://mobbin.com/screens/6215e2b9-fff2-495d-a78d-247ff90d313d)
+- Mobile appointment hierarchy and navigation. [Fresha appointments on Mobbin](https://mobbin.com/screens/95504603-982b-41db-81ab-e8b7d9216501)
 - Available time controls. [Calendly on Mobbin](https://mobbin.com/screens/57876292-340c-408a-9563-fe0ab9f5dcbd)
 - Pet photography. [Golden retriever](https://images.unsplash.com/photo-1633722715463-d30f4f325e24) · [Beagle](https://images.unsplash.com/photo-1543466835-00a7907e9de1) · [Cat](https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba) · [French bulldog](https://images.unsplash.com/photo-1583337130417-3346a1be7dee) · [Puppy](https://images.unsplash.com/photo-1552053831-71594a27632d)

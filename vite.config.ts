@@ -6,24 +6,32 @@ export default defineConfig(({ isSsrBuild }) => ({
   plugins: [
     react(),
     !isSsrBuild && VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       manifest: {
         id: '/',
-        name: 'Pawdesk · Pet Care Booking',
-        short_name: 'Pawdesk',
+        name: 'Open Paw',
+        short_name: 'Open Paw',
         description: 'Booking and scheduling for pet-care businesses.',
         start_url: '/app',
         scope: '/',
         display: 'standalone',
+        lang: 'en',
+        categories: ['business', 'productivity'],
+        shortcuts: [
+          { name: 'Calendar', url: '/app/calendar' },
+          { name: 'Bookings', url: '/app/bookings' },
+        ],
         theme_color: '#ffffff',
         background_color: '#f7f7fa',
         icons: [
-          { src: '/pawdesk-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-          { src: '/pawdesk-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-          { src: '/pawdesk-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/open-paw-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/open-paw-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/open-paw-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
+        clientsClaim: true,
+        skipWaiting: false,
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         // Serve route-specific HTML from Express when online, including for the storefront.
         directoryIndex: null,

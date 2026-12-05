@@ -140,7 +140,7 @@ export function Settings({ workspace, save, copyLink, signOut }: {
         </section>
         <section className="panel link-settings">
           <h2>{workspace.demo ? 'Demo workspace' : 'Your session'}</h2>
-          <p>{workspace.demo ? 'Create a workspace to use Pawdesk for your own business.' : `You’re signed in to ${workspace.name}.`}</p>
+          <p>{workspace.demo ? 'Create a workspace to use Open Paw for your own business.' : `You’re signed in to ${workspace.name}.`}</p>
           {workspace.demo && <Link className="button primary" to="/signup">Create workspace <ArrowUpRight size={16} /></Link>}
           <ErrorText error={logoutError} />
           <Btn className="subtle" onClick={() => void signOut().catch(error => setLogoutError(message(error)))}><LogOut size={16} /> Sign out</Btn>

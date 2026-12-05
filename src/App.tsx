@@ -1,6 +1,6 @@
 import {
   ArrowRight, ArrowUpRight, Bell, Building2, CalendarDays, ChevronRight, ClipboardList, CreditCard, Download,
-  ExternalLink, LayoutGrid, Menu, PawPrint, Scissors, Search, Settings2, WifiOff, X,
+  ExternalLink, LayoutGrid, Ellipsis, PawPrint, Scissors, Search, Settings2, WifiOff, X,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -66,10 +66,10 @@ function useInstall() {
   return {
     installed,
     prompt: prompt ? async () => {
+      setPrompt(null);
       await prompt.prompt();
       const result = await prompt.userChoice;
       if (result.outcome === 'accepted') setInstalled(true);
-      setPrompt(null);
     } : null,
   };
 }
@@ -80,8 +80,8 @@ function PageMetadata({ page }: { page?: MarketingPath }) {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     document.title = page ? marketingPages[page].title : pathname.startsWith('/app')
-      ? 'Workspace — Pawdesk' : pathname === '/signup' ? 'Create a workspace — Pawdesk'
-        : pathname === '/login' ? 'Sign in — Pawdesk' : 'Pawdesk · Pet Care Booking';
+      ? 'Workspace — Open Paw' : pathname === '/signup' ? 'Create a workspace — Open Paw'
+        : pathname === '/login' ? 'Sign in — Open Paw' : 'Open Paw · Pet Care Booking';
     if (page) document.querySelector('meta[name="description"]')?.setAttribute('content', marketingPages[page].description);
     if (hash && pathname !== '/reset-password') {
       const target = document.getElementById(hash.slice(1));
@@ -97,11 +97,12 @@ function PageMetadata({ page }: { page?: MarketingPath }) {
 
 export function App() {
   const online = useOnline();
+  const install = useInstall();
   const { pathname, search } = useLocation();
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   const page = Object.hasOwn(marketingPages, normalized) ? normalized as MarketingPath : undefined;
   const [site, setSite] = useState<SiteConfig>(() => {
-    const embedded = document.getElementById('pawdesk-site')?.textContent;
+    const embedded = document.getElementById('open-paw-site')?.textContent;
     return embedded ? JSON.parse(embedded) as SiteConfig : initialSite;
   });
   useEffect(() => {
@@ -114,13 +115,13 @@ export function App() {
     <PageMetadata page={page} />
     {!online && <div className="offline-banner" role="status"><WifiOff size={16} /> You’re offline. Reconnect to load or change bookings.</div>}
     <Routes>
-      <Route path="/book/:slug" element={<PublicBooking />} />
+      <Route path="/book/:slug" element={<PublicBooking online={online} />} />
       <Route path="/login" element={<Auth key="login" site={site} />} />
       <Route path="/signup" element={<Auth key="signup" signup site={site} />} />
       <Route path="/forgot-password" element={<Recovery key="forgot" enabled={site.recoveryEnabled} />} />
       <Route path="/reset-password" element={<Recovery key="reset" reset enabled={site.recoveryEnabled} />} />
       <Route path="/demo" element={<Demo />} />
-      <Route path="/app/*" element={<WorkspaceShell online={online} site={site} />} />
+      <Route path="/app/*" element={<WorkspaceShell online={online} site={site} install={install} />} />
       {oldWorkspacePaths.map(path => <Route key={path} path={path} element={<Navigate to={`/app${path}${search}`} replace />} />)}
       <Route path="*" element={<Marketing page={page} site={site} />} />
     </Routes>
@@ -183,7 +184,7 @@ function Auth({ signup = false, site }: { signup?: boolean; site: SiteConfig }) 
             {busy ? 'Working…' : signup ? 'Create workspace' : 'Sign in'} <ArrowRight size={18} />
           </Btn>
         </form>
-        <p className="auth-alternative">{signup ? 'Already have a workspace?' : 'New to Pawdesk?'} <Link to={signup ? '/login' : '/signup'}>{signup ? 'Sign in' : 'Create a workspace'}</Link></p>
+        <p className="auth-alternative">{signup ? 'Already have a workspace?' : 'New to Open Paw?'} <Link to={signup ? '/login' : '/signup'}>{signup ? 'Sign in' : 'Create a workspace'}</Link></p>
         {site.demoEnabled && <Link className="button subtle demo-button" to="/demo">Explore the demo <ArrowUpRight size={16} /></Link>}
       </div>
     </section>
@@ -240,7 +241,7 @@ function GlobalSearch({ data, inspect }: { data: WorkspaceData; inspect: (bookin
   </div>;
 }
 
-function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig }) {
+function WorkspaceShell({ online, site, install }: { online: boolean; site: SiteConfig; install: ReturnType<typeof useInstall> }) {
   const [data, setData] = useState<WorkspaceData>();
   const [billing, setBilling] = useState<BillingInfo>();
   const [error, setError] = useState('');
@@ -248,9 +249,9 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
   const [overlay, setOverlay] = useState<Overlay>();
   const [toast, setToast] = useState('');
   const freshness = useRef(0);
+  const opener = useRef<HTMLElement | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const install = useInstall();
   const workspaceReady = Boolean(data);
   const close = () => setOverlay(undefined);
 
@@ -273,6 +274,7 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 4300); return () => window.clearTimeout(timer); }, [toast]);
   useEffect(() => { setOverlay(undefined); }, [location.pathname, location.search]);
 
+  const wasOnline = useRef(online);
   const workspaceSlug = data?.workspace.slug;
   useEffect(() => {
     if (!workspaceSlug || !online) return;
@@ -303,14 +305,17 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
   }, [navigate]);
 
   useEffect(() => {
+    if (online && !wasOnline.current && workspaceReady) void refresh();
+    wasOnline.current = online;
+  }, [workspaceReady, online, refresh]);
+
+  useEffect(() => {
     if (!workspaceReady || !online) return;
     const onFocus = () => { if (document.visibilityState === 'visible') void refresh(); };
     window.addEventListener('focus', onFocus);
-    window.addEventListener('online', onFocus);
     document.addEventListener('visibilitychange', onFocus);
     return () => {
       window.removeEventListener('focus', onFocus);
-      window.removeEventListener('online', onFocus);
       document.removeEventListener('visibilitychange', onFocus);
     };
   }, [workspaceReady, online, refresh]);
@@ -318,8 +323,10 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
   useEffect(() => {
     if (!workspaceReady) return;
     const search = (event: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"]')) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !event.repeat) {
         event.preventDefault();
+        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         setOverlay({ type: 'search' });
       }
     };
@@ -329,7 +336,7 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
 
   if (!data) {
     if (!online) return <PageState title="You’re offline" description="Reconnect to open your workspace." />;
-    return error ? <PageState title="Couldn’t open Pawdesk" description={error} retry={() => setAttempt(value => value + 1)} />
+    return error ? <PageState title="Couldn’t open Open Paw" description={error} retry={() => setAttempt(value => value + 1)} />
       : <PageState title="Opening your workspace…" />;
   }
 
@@ -367,7 +374,14 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
   const details = overlay?.type === 'details' ? data.bookings.find(booking => booking.id === overlay.id) : undefined;
   const openInstall = () => setOverlay({ type: 'install' });
 
-  return <div className="app-shell">
+  const restoreFocus = () => {
+    const target = opener.current?.isConnected && opener.current !== document.body ? opener.current : document.getElementById('main-content');
+    target?.focus({ preventScroll: true });
+  };
+
+  return <div className="app-shell" onClickCapture={event => {
+    if (!overlay && event.target instanceof Element) opener.current = event.target.closest<HTMLElement>('button, a');
+  }}>
     <a className="skip-link" href="#main-content">Skip to content</a>
     <Sidebar data={data} onInstall={openInstall} installed={install.installed} showBilling={showBilling} />
     <div className="main-shell">
@@ -381,10 +395,9 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
           <Link to="/app/bookings?status=pending" className="icon-button notifications" aria-label={`Booking requests, ${pending} pending`} title="Booking requests">
             <Bell size={19} />{pending > 0 && <i />}
           </Link>
-          <IconButton className="mobile-menu-button" aria-label="Open navigation" onClick={() => setOverlay({ type: 'menu' })}><Menu size={21} /></IconButton>
         </div>
       </header>
-      <main id="main-content" className="workspace-main">
+      <main id="main-content" tabIndex={-1} className="workspace-main">
         {billing?.enabled && !billing.access && !isBilling && <div className="billing-notice" role="status">
           Your workspace can still manage existing appointments. Subscribe to take new bookings.
           <Link className="button small" to="/app/billing">Open billing <ArrowRight size={15} /></Link>
@@ -401,24 +414,33 @@ function WorkspaceShell({ online, site }: { online: boolean; site: SiteConfig })
         </Routes>
       </main>
     </div>
-    {overlay?.type === 'booking' && <Modal title={overlay.existing ? `Reschedule ${overlay.existing.pet}` : 'New booking'}
+    <nav className="workspace-dock" aria-label="Quick navigation">
+      {navigation.slice(0, 3).map(({ to, label, icon: Icon }) =>
+        <NavLink key={to} to={to} end={to === '/app'}><Icon aria-hidden="true" size={21} /><span>{label}</span></NavLink>)}
+      <button type="button" aria-label="More workspace options" aria-haspopup="dialog" aria-expanded={overlay?.type === 'menu'}
+        data-active={!navigation.slice(0, 3).some(item => item.to === location.pathname)} onClick={() => setOverlay({ type: 'menu' })}>
+        <Ellipsis aria-hidden="true" size={22} /><span>More</span>
+      </button>
+    </nav>
+    {overlay?.type === 'booking' && <Modal restoreFocus={restoreFocus} title={overlay.existing ? `Reschedule ${overlay.existing.pet}` : 'New booking'}
       subtitle={overlay.existing ? 'Choose another available appointment time.' : 'Add a confirmed appointment to your schedule.'} onClose={close}>
       <WorkspaceBookingForm workspace={workspace} services={data.services} date={overlay.date} existing={overlay.existing} onClose={close}
         onDone={() => change(overlay.existing ? 'Booking rescheduled.' : 'Booking created.')} />
     </Modal>}
-    {overlay?.type === 'details' && details && <Modal title="Booking details" onClose={close}>
+    {overlay?.type === 'details' && details && <Modal restoreFocus={restoreFocus} title="Booking details" onClose={close}>
       <BookingDetails key={details.id} booking={details} demo={workspace.demo} reschedule={() => setOverlay({ type: 'booking', existing: details, date: details.date })} onChanged={change} />
     </Modal>}
-    {overlay?.type === 'service' && <Modal title={overlay.service ? 'Edit service' : 'Add a service'} onClose={close}><ServiceForm service={overlay.service} save={save} close={close} /></Modal>}
-    {overlay?.type === 'client' && <Modal title="Add client & pet" subtitle="Use the same email to add another pet for an existing client." onClose={close}><ClientForm save={save} close={close} /></Modal>}
-    {overlay?.type === 'search' && <Modal title="Search bookings" onClose={close}><GlobalSearch data={data} inspect={dashboardActions.inspect} /></Modal>}
-    {overlay?.type === 'install' && <Modal title="Install Pawdesk" subtitle="Open your workspace from your home screen or app launcher." onClose={close}>
+    {overlay?.type === 'service' && <Modal restoreFocus={restoreFocus} title={overlay.service ? 'Edit service' : 'Add a service'} onClose={close}><ServiceForm service={overlay.service} save={save} close={close} /></Modal>}
+    {overlay?.type === 'client' && <Modal restoreFocus={restoreFocus} title="Add client & pet" subtitle="Use the same email to add another pet for an existing client." onClose={close}><ClientForm save={save} close={close} /></Modal>}
+    {overlay?.type === 'search' && <Modal restoreFocus={restoreFocus} title="Search bookings" onClose={close}><GlobalSearch data={data} inspect={dashboardActions.inspect} /></Modal>}
+    {overlay?.type === 'install' && <Modal restoreFocus={restoreFocus} title="Install Open Paw" subtitle="Open your workspace from your home screen or app launcher." onClose={close}>
       <div className="modal-form">{installHelp(install.prompt ? () => {
         void install.prompt?.().then(close).catch(error => setToast(message(error)));
       } : null)}</div>
     </Modal>}
-    {overlay?.type === 'menu' && <Modal title="Workspace menu" onClose={close}><div className="mobile-nav">
+    {overlay?.type === 'menu' && <Modal restoreFocus={restoreFocus} title={workspace.name} subtitle={workspace.demo ? 'Demo workspace' : 'Business workspace'} onClose={close}><div className="mobile-nav">
       <WorkspaceNav close={close} slug={workspace.slug} published={workspace.published} onInstall={openInstall} installed={install.installed} showBilling={showBilling} />
+      {workspace.demo && <Link className="button primary mobile-signup" to="/signup">Create a workspace <ArrowUpRight size={16} /></Link>}
     </div></Modal>}
     <div className="toast-region" aria-live="polite">{toast && <div className="toast">{toast}<IconButton aria-label="Dismiss notification" onClick={() => setToast('')}><X size={17} /></IconButton></div>}</div>
   </div>;

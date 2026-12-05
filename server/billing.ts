@@ -12,7 +12,7 @@ const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 const month = process.env.STRIPE_MONTH_PRICE;
 const year = process.env.STRIPE_YEAR_PRICE;
 if ([secret, webhookSecret, month, year].some(Boolean) && !(secret && webhookSecret && month && year && publicOrigin)) {
-  throw new Error('Stripe requires both recurring prices, a secret key, a webhook secret, and PAWDESK_ORIGIN.');
+  throw new Error('Stripe requires both recurring prices, a secret key, a webhook secret, and OPEN_PAW_ORIGIN.');
 }
 const stripe = secret ? new Stripe(secret, { timeout: 10_000, maxNetworkRetries: 1 }) : undefined;
 const priceIds = { month, year };

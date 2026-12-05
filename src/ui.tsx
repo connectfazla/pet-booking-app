@@ -1,9 +1,11 @@
 import { AlertCircle, ChevronLeft, ChevronRight, Dog, Download, Footprints, House, PawPrint, Scissors, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import * as ToggleGroup from '@radix-ui/react-toggle-group';
+import { useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, FormEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { addDays, dayOfWeek, formatDate } from '../shared/domain';
-import type { Booking, BookingStatus, ServiceKind } from '../shared/domain';
+import { addDays, formatDate, startOfWeek } from '../shared/domain';
+import type { BookingStatus, ServiceKind } from '../shared/domain';
 import { message } from './api';
 
 export const kindInfo = {
@@ -23,7 +25,7 @@ const pictures: Record<string, string> = {
 };
 
 export function Brand({ to = '/' }: { to?: string }) {
-  return <Link className="brand" to={to} aria-label="Pawdesk home"><img src="/pawdesk.svg" width="36" height="36" alt="" /><span>Pawdesk<span className="brand-period">.</span></span></Link>;
+  return <Link className="brand" to={to} aria-label="Open Paw home"><img src="/open-paw.svg" width="36" height="36" alt="" /><span>Open Paw</span></Link>;
 }
 
 export function Btn({ children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
@@ -51,22 +53,54 @@ export function Status({ status }: { status: BookingStatus }) {
   return <span className={`status status-${status}`}>{statusLabel[status]}</span>;
 }
 
-export function Modal({ title, subtitle, children, onClose }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const descriptionId = useId();
-  useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => { dialog?.close(); };
-  }, []);
-  return <dialog ref={ref} className="modal" aria-labelledby={titleId} aria-describedby={subtitle ? descriptionId : undefined}
-    onCancel={event => { event.preventDefault(); onClose(); }}>
-    <header className="modal-head"><div><h2 id={titleId}>{title}</h2>{subtitle && <p id={descriptionId}>{subtitle}</p>}</div>
-      <IconButton aria-label="Close dialog" onClick={onClose}><X size={20} /></IconButton>
-    </header>
-    {children}
-  </dialog>;
+export function Modal({ title, subtitle, children, onClose, restoreFocus }: { title: string; subtitle?: string; children: ReactNode; onClose: () => void; restoreFocus: () => void }) {
+  return <Dialog.Root open onOpenChange={open => { if (!open) onClose(); }}>
+    <Dialog.Portal>
+      <Dialog.Overlay className="modal-overlay">
+        <Dialog.Content className="modal" {...(!subtitle && { 'aria-describedby': undefined })}
+          onPointerDownOutside={event => event.preventDefault()}
+          onCloseAutoFocus={event => {
+            event.preventDefault();
+            if (!document.querySelector('[role="dialog"]')) restoreFocus();
+          }}>
+          <header className="modal-head"><div><Dialog.Title>{title}</Dialog.Title>
+            {subtitle && <Dialog.Description>{subtitle}</Dialog.Description>}</div>
+            <Dialog.Close asChild><IconButton aria-label="Close dialog"><X size={20} /></IconButton></Dialog.Close>
+          </header>
+          {children}
+        </Dialog.Content>
+      </Dialog.Overlay>
+    </Dialog.Portal>
+  </Dialog.Root>;
+}
+
+export function WeekPicker({ date, today, onChange, min, max }: {
+  date: string; today: string; onChange: (day: string) => void; min?: string; max?: string;
+}) {
+  const first = startOfWeek(date);
+  const days = Array.from({ length: 7 }, (_, index) => addDays(first, index));
+  const move = (amount: number) => {
+    const next = addDays(date, amount);
+    if (min && next < min) onChange(min);
+    else if (max && next > max) onChange(max);
+    else onChange(next);
+  };
+  return <div className="week-picker">
+    <div className="week-picker-toolbar">
+      <strong aria-live="polite">{formatDate(date, { month: 'long', year: 'numeric' })}</strong>
+      <div>
+        <IconButton aria-label="Previous week" disabled={!!min && first <= min} onClick={() => move(-7)}><ChevronLeft size={17} /></IconButton>
+        <IconButton aria-label="Next week" disabled={!!max && days[6] >= max} onClick={() => move(7)}><ChevronRight size={17} /></IconButton>
+      </div>
+    </div>
+    <ToggleGroup.Root type="single" value={date} orientation="horizontal" role="radiogroup" aria-label="Choose a day"
+      className="week-picker-days" onValueChange={day => { if (day) onChange(day); }}>
+      {days.map(day => <ToggleGroup.Item key={day} value={day} disabled={Boolean((min && day < min) || (max && day > max))}
+        aria-current={day === today ? 'date' : undefined} aria-label={formatDate(day, { dateStyle: 'full' })}>
+        <span>{formatDate(day, { weekday: 'short' })}</span><strong>{Number(day.slice(-2))}</strong>
+      </ToggleGroup.Item>)}
+    </ToggleGroup.Root>
+  </div>;
 }
 
 export function Empty({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
@@ -115,36 +149,7 @@ export function SectionHeading({ title, description, children }: { title: string
   return <div className="page-heading"><div><h1>{title}</h1><p>{description}</p></div>{children && <div className="heading-actions">{children}</div>}</div>;
 }
 
-export function MiniCalendar({ selected, today, onSelect, bookings = [] }: {
-  selected: string; today: string; onSelect: (day: string) => void; bookings?: Booking[];
-}) {
-  const [month, setMonth] = useState(selected.slice(0, 7));
-  useEffect(() => { setMonth(selected.slice(0, 7)); }, [selected]);
-  const start = `${month}-01`;
-  const first = addDays(start, -((dayOfWeek(start) + 6) % 7));
-  const next = addDays(`${month}-28`, 5).slice(0, 7);
-  const previous = addDays(start, -1).slice(0, 7);
-  const dates = new Set(bookings.filter(booking => booking.status !== 'cancelled').map(booking => booking.date));
-  const days = Array.from({ length: 42 }, (_, index) => addDays(first, index));
-  if (days[35].startsWith(next)) days.splice(35);
-
-  return <div className="mini-calendar">
-    <div className="calendar-controls">
-      <strong aria-live="polite">{formatDate(start, { month: 'long', year: 'numeric' })}</strong>
-      <div><IconButton onClick={() => setMonth(previous)} aria-label="Previous month"><ChevronLeft size={17} /></IconButton>
-        <IconButton onClick={() => setMonth(next)} aria-label="Next month"><ChevronRight size={17} /></IconButton></div>
-    </div>
-    <div className="mini-grid">
-      {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => <span key={day} className="mini-weekday">{day}</span>)}
-      {days.map(day => <button type="button" key={day} onClick={() => onSelect(day)}
-        className={`mini-day ${!day.startsWith(month) ? 'outside' : ''} ${dates.has(day) ? 'has-booking' : ''}`}
-        aria-label={`${formatDate(day, { dateStyle: 'full' })}${dates.has(day) ? ', has bookings' : ''}`}
-        aria-pressed={day === selected} aria-current={day === today ? 'date' : undefined}>{Number(day.slice(-2))}</button>)}
-    </div>
-  </div>;
-}
-
 export function installHelp(prompt: (() => void) | null) {
-  return prompt ? <Btn className="primary" onClick={prompt}><Download size={17} />Install Pawdesk</Btn>
+  return prompt ? <Btn className="primary" onClick={prompt}><Download size={17} />Install Open Paw</Btn>
     : <p className="muted">In Chrome or Edge, look for <strong>Install</strong> in the browser menu. On iPhone or iPad, open this site in Safari and choose <strong>Share → Add to Home Screen</strong>.</p>;
 }

@@ -5,7 +5,7 @@ import type { ErrorRequestHandler, Request, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { billingInfo, refreshBilling, requireBookingAccess, siteConfig, startCheckout, startPortal, stripeWebhook } from './billing.ts';
-import { demoEnabled, publicOrigin } from './config.ts';
+import { demoEnabled, publicOrigin, setting } from './config.ts';
 import { HttpError } from './errors.ts';
 import { redeemPasswordReset, saveSupportRequest, sendPasswordReset } from './mail.ts';
 import { serveWeb } from './web.ts';
@@ -28,7 +28,7 @@ const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, secure: secure
 const key = (token: string) => createHash('sha256').update(token).digest('hex');
 
 app.disable('x-powered-by');
-if (process.env.PAWDESK_TRUST_PROXY === '1') app.set('trust proxy', 1);
+if (setting('TRUST_PROXY') === '1') app.set('trust proxy', 1);
 app.use((_req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff',
@@ -50,7 +50,7 @@ api.use((req, res, next) => {
   if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     const origin = req.get('origin');
     if (req.get('sec-fetch-site') === 'cross-site' || (origin && origin !== (publicOrigin ?? `${req.protocol}://${req.get('host')}`))) {
-      return next(new HttpError(403, 'This request must come from the Pawdesk site.'));
+      return next(new HttpError(403, 'This request must come from the Open Paw site.'));
     }
     if (!req.is('application/json')) return next(new HttpError(415, 'Send a JSON request.'));
   }
@@ -196,7 +196,7 @@ api.post('/auth/login', limit(30), async (req, res) => {
 api.post('/auth/forgot-password', limit(10), async (req, res) => {
   const input = z.object({ email }).parse(req.body);
   void sendPasswordReset(input.email).catch(error => {
-    console.error('Pawdesk password reset unavailable:', error instanceof Error ? error.message : error);
+    console.error('Open Paw password reset unavailable:', error instanceof Error ? error.message : error);
   });
   res.status(204).end();
 });
@@ -335,7 +335,7 @@ const errors: ErrorRequestHandler = (error, _req, res, _next) => {
 };
 app.use(errors);
 
-const server = app.listen(port, () => console.log(`Pawdesk listening on http://localhost:${port}`));
+const server = app.listen(port, () => console.log(`Open Paw listening on http://localhost:${port}`));
 function shutdown() {
   server.close(() => db.close());
 }

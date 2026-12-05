@@ -30,6 +30,9 @@ export async function serveWeb(app: Express, port: number) {
     `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(marketingPages)
       .map(path => `<url><loc>${escape(origin + path)}</loc></url>`).join('')}</urlset>`,
   ));
+  app.get(['/pawdesk.svg', '/pawdesk-192.png', '/pawdesk-512.png', '/pawdesk-maskable.png'], (req, res) => {
+    res.redirect(308, req.path.replace('/pawdesk', '/open-paw'));
+  });
   app.use(express.static(dist, {
     index: false,
     setHeaders(res, filepath) {
@@ -59,7 +62,7 @@ export async function serveWeb(app: Express, port: number) {
       const head = `
         <link rel="canonical" href="${url}" />
         <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Pawdesk" />
+        <meta property="og:site_name" content="Open Paw" />
         <meta property="og:title" content="${title}" />
         <meta property="og:description" content="${description}" />
         <meta property="og:url" content="${url}" />
@@ -72,7 +75,7 @@ export async function serveWeb(app: Express, port: number) {
         .replace(/<title>[^<]*<\/title>/, () => `<title>${title}</title>`)
         .replace(/(<meta name="description" content=")[^"]*/, (_match, prefix: string) => prefix + description)
         .replace('</head>', () => `${head}</head>`)
-        .replace('<div id="root"></div>', () => `<div id="root">${body}</div><script type="application/json" id="pawdesk-site">${boot}</script>`);
+        .replace('<div id="root"></div>', () => `<div id="root">${body}</div><script type="application/json" id="open-paw-site">${boot}</script>`);
       pages.set(page, html);
       return res.type('html').send(html);
     }

@@ -21,7 +21,7 @@ export function Recovery({ reset = false, enabled }: { reset?: boolean; enabled:
         {sent ? <><p>{reset ? 'Sign in with your new password.' : 'If your email belongs to an account, we’ll send a reset link.'}</p>
           <Link to="/login" className="button primary">Back to sign in <ArrowRight size={16} /></Link></> :
           (reset ? token : enabled) ? <>
-            <p>{reset ? 'Use at least 10 characters.' : 'We’ll email a link to reset your Pawdesk password.'}</p>
+            <p>{reset ? 'Use at least 10 characters.' : 'We’ll email a link to reset your Open Paw password.'}</p>
             <form className="auth-form" onSubmit={event => void submit(event, async form => {
               await api(reset ? '/auth/reset-password' : '/auth/forgot-password', {
                 method: 'POST', body: reset ? { token, password: form.get('password') } : { email: form.get('email') },

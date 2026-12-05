@@ -38,10 +38,10 @@ export async function sendPasswordReset(email: string) {
   try {
     const url = new URL('/reset-password', publicOrigin);
     url.hash = new URLSearchParams({ token }).toString();
-    await mail(email, 'Reset your Pawdesk password', `Set a new password using this link. It expires after 30 minutes.\n\n${url}\n\nIf you did not request a password reset, you can ignore this email.`, hash);
+    await mail(email, 'Reset your Open Paw password', `Set a new password using this link. It expires after 30 minutes.\n\n${url}\n\nIf you did not request a password reset, you can ignore this email.`, hash);
   } catch (error) {
     db.prepare('DELETE FROM password_resets WHERE token = ?').run(hash);
-    console.error('Pawdesk password reset delivery failed:', error instanceof Error ? error.message : error);
+    console.error('Open Paw password reset delivery failed:', error instanceof Error ? error.message : error);
   }
 }
 
@@ -63,11 +63,11 @@ export async function saveSupportRequest(input: { name: string; email: string; t
     .run(id, input.name, input.email, input.topic, input.message, Date.now());
   if (mailConfig.key && mailConfig.from && mailConfig.support) {
     try {
-      await mail(mailConfig.support, `Pawdesk support: ${input.topic}`,
+      await mail(mailConfig.support, `Open Paw support: ${input.topic}`,
         `Request ${id}\nFrom: ${input.name} <${input.email}>\n\n${input.message}`, id, input.email);
       db.prepare('UPDATE support_requests SET delivered = 1 WHERE id = ?').run(id);
     } catch (error) {
-      console.error('Pawdesk support notification failed:', error instanceof Error ? error.message : error);
+      console.error('Open Paw support notification failed:', error instanceof Error ? error.message : error);
     }
   }
   return id;

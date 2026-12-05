@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { addDays, dayOfWeek, localDateTime, minutes, clock } from '../shared/domain.ts';
 import type { Booking, BookingStatus, Client, Service, Species, Workspace, WorkspaceData } from '../shared/domain.ts';
+import { setting } from './config.ts';
 
-const file = process.env.PAWDESK_DB ?? 'data/pawdesk.sqlite';
+const oldDatabase = 'data/pawdesk.sqlite';
+const file = setting('DB') ?? (existsSync(oldDatabase) ? oldDatabase : 'data/open-paw.sqlite');
 if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true });
 
 export const db = new DatabaseSync(file);

@@ -33,10 +33,10 @@ const planFeatures = [
 ];
 
 const faqs = [
-  { question: 'Can I try Pawdesk before paying?', answer: `On the paid service, your first ${trialDays} days start when you create a workspace. You can set up services and accept bookings during the trial. A subscription starts only when you choose a plan and complete checkout.` },
+  { question: 'Can I try Open Paw before paying?', answer: `On the paid service, your first ${trialDays} days start when you create a workspace. You can set up services and accept bookings during the trial. A subscription starts only when you choose a plan and complete checkout.` },
   { question: 'Do my clients need an account?', answer: 'Clients open your booking link, choose a service and an available time, and send a request with their contact and pet details. They can use a phone or computer.' },
   { question: 'Can I run multiple appointment schedules?', answer: 'Each workspace has one shared calendar and accepts one appointment at a time. It works well for a sole operator or a business that manages bookings on one schedule.' },
-  { question: 'Can clients pay for appointments through Pawdesk?', answer: 'Pawdesk records the appointment price. Your business collects payment for services separately. The Pawdesk subscription pays for the scheduling software.' },
+  { question: 'Can clients pay for appointments through Open Paw?', answer: 'Open Paw records the appointment price. Your business collects payment for services separately. The Open Paw subscription pays for the scheduling software.' },
   { question: 'How do I stop my subscription?', answer: 'Open Billing in your workspace and select Manage subscription. The billing portal lets you turn off renewal and shows when your access ends.' },
 ];
 
@@ -123,7 +123,7 @@ export function Marketing({ page, site }: { page?: MarketingPath; site: SiteConf
     {page === '/help' && <Help />}
     {(page === '/privacy' || page === '/terms') && <Legal type={page} site={site} />}
     {!page && <main id="marketing-main" className="market-wrap market-not-found"><h1>We couldn’t find that page.</h1>
-      <p>Head back to Pawdesk or ask us for help.</p><Link className="button primary" to="/">Back to home <ArrowRight size={17} /></Link></main>}
+      <p>Head back to Open Paw or ask us for help.</p><Link className="button primary" to="/">Back to home <ArrowRight size={17} /></Link></main>}
     <MarketingFooter site={site} />
   </div>;
 }
@@ -192,7 +192,7 @@ function ProductPreview() {
     </div>
     <div className="preview-window">
       {view === 'calendar' ? <>
-        <div className="preview-identity"><img src="/pawdesk.svg" width="34" height="34" alt="" /><strong>Sunny Paws Studio</strong></div>
+        <div className="preview-identity"><img src="/open-paw.svg" width="34" height="34" alt="" /><strong>Sunny Paws Studio</strong></div>
         <div className="preview-title"><div><h3>Tuesday’s schedule</h3><p>3 appointments</p></div><span className="preview-faux-button"><CalendarDays size={15} /> Calendar</span></div>
         <ul className="preview-records">{exampleRows.map(row => <li key={row.pet}>
           <span className="preview-time">{row.time}</span><img src={`/images/${row.photo}.webp`} alt="" width="36" height="36" loading="lazy" />
@@ -200,7 +200,7 @@ function ProductPreview() {
           <span className={`status ${row.status === 'Pending' ? 'status-pending' : 'status-confirmed'}`}>{row.status}</span>
         </li>)}</ul>
       </> : <>
-        <div className="preview-identity"><img src="/pawdesk.svg" width="34" height="34" alt="" /><strong>Sunny Paws Studio</strong></div>
+        <div className="preview-identity"><img src="/open-paw.svg" width="34" height="34" alt="" /><strong>Sunny Paws Studio</strong></div>
         <div className="preview-title"><div><h3>Choose a service</h3><p>Pick a visit for your pet.</p></div><span className="preview-faux-button"><Globe2 size={15} /> Online booking</span></div>
         <ul className="preview-records preview-options">
           <li><span className="tile-icon lilac"><Scissors size={19} /></span><strong>Full groom</strong><span>75 min</span><b>$85</b></li>
@@ -229,7 +229,7 @@ const features = [
   { icon: CalendarDays, name: 'A shared schedule', id: 'calendar', text: 'Check today’s workload or see the whole week. Confirm, reschedule, complete, or cancel appointments from the same workspace.' },
   { icon: Scissors, name: 'Services and availability', id: 'services', text: 'Choose which services people can book, how long they take, and what they cost. Set opening days, hours, and your business time zone.' },
   { icon: PawPrint, name: 'Client and pet records', id: 'pet-records', text: 'Find contact details, breeds, and notes before a visit. Returning clients can use the same email when booking for another pet.' },
-  { icon: Smartphone, name: 'Your workspace on the go', id: 'mobile', text: 'Install Pawdesk from your supported browser for quick access on your phone or computer. Live bookings use an internet connection.' },
+  { icon: Smartphone, name: 'Your workspace on the go', id: 'mobile', text: 'Install Open Paw from your supported browser for quick access on your phone or computer. Live bookings use an internet connection.' },
 ];
 
 function Features({ site }: { site: SiteConfig }) {
@@ -241,7 +241,7 @@ function Features({ site }: { site: SiteConfig }) {
       <img src="/images/care-golden.webp" alt="A golden retriever sitting in a garden" width="690" height="720" />
     </section>
     <section className="market-wrap market-section feature-directory" id="feature-list">
-      <h2>What’s inside Pawdesk</h2>
+      <h2>What’s inside Open Paw</h2>
       <div>{features.map(({ icon: Icon, name, id, text }) => <article className="feature-row" key={id} id={id}>
         <span className="feature-icon"><Icon size={24} /></span>
         <h3>{name}</h3><p>{text}</p>
@@ -267,13 +267,13 @@ function Pricing({ site }: { site: SiteConfig }) {
       <h1>One plan for <em>your business</em></h1>
       <p>Give pet parents a booking link and manage the whole visit from one workspace.</p>
     </section>
-    <section className="pricing-box" aria-label="Pawdesk subscription">
+    <section className="pricing-box" aria-label="Open Paw subscription">
       <div className="pricing-offer">
         <div className="price-switch" aria-label="Billing interval">
           <button type="button" aria-pressed={interval === 'month'} onClick={() => setInterval('month')}>Monthly</button>
           <button type="button" aria-pressed={interval === 'year'} onClick={() => setInterval('year')}>Yearly{savings > 0 && <span>Save {savings}%</span>}</button>
         </div>
-        <h2>Pawdesk Studio</h2>
+        <h2>Open Paw Studio</h2>
         <div className="plan-price" aria-live="polite">{price === undefined
           ? <span className="no-price">Pricing is temporarily unavailable</span>
           : <><strong>{money(price)}</strong><span> / {interval === 'month' ? 'month' : 'year'} USD</span></>}</div>
@@ -292,7 +292,7 @@ function Pricing({ site }: { site: SiteConfig }) {
 const setup = [
   { question: 'How do I publish my booking page?', answer: 'Open Services to review your menu, then go to Settings. Set your opening hours and time zone, turn on the booking page, and save. Copy the public link to share it.' },
   { question: 'How do I approve a booking request?', answer: 'Open Bookings and select Pending, then open the request. Confirm the booking when you’re ready to accept it. You can also reschedule or cancel from its details.' },
-  { question: 'How do I install Pawdesk?', answer: 'In the workspace, choose Install app. On an iPhone or iPad, open Pawdesk in Safari and choose Share, then Add to Home Screen.' },
+  { question: 'How do I install Open Paw?', answer: 'In the workspace, choose Install app. On an iPhone or iPad, open Open Paw in Safari and choose Share, then Add to Home Screen.' },
   { question: 'I need to change a pet appointment. Who should I contact?', answer: 'Contact the pet-care business directly. The business manages its own times, services, cancellations, and payments for appointments.' },
 ];
 
@@ -302,9 +302,9 @@ function Help() {
   return <main id="marketing-main" className="market-wrap">
     <section className="market-page-intro help-intro"><h1>How can we <em>help?</em></h1><p>Get your workspace set up, find an answer, or send us a message.</p></section>
     <div className="help-grid">
-      <FAQ items={setup} title="Using Pawdesk" />
+      <FAQ items={setup} title="Using Open Paw" />
       <section className="contact-section" id="contact"><span className="feature-icon"><Mail size={23} /></span><h2>Contact support</h2>
-        <p>For questions about Pawdesk, billing, or account data.</p>
+        <p>For questions about Open Paw, billing, or account data.</p>
         {received ? <div className="support-success" role="status"><Check size={19} /><div><strong>Message received</strong><p>Your reference is {received}.</p></div></div>
           : <form onSubmit={event => void submit(event, async data => {
             const result = await api<{ id?: string }>('/support', { method: 'POST', body: Object.fromEntries(data) });
@@ -326,16 +326,16 @@ function Legal({ type, site }: { type: '/privacy' | '/terms'; site: SiteConfig }
   const contact = <Link to="/help#contact">contact support</Link>;
   const privacy = type === '/privacy';
   const sections: { title: string; content: ReactNode }[] = privacy ? [
-    { title: 'Who handles your information', content: <>{site.operator} operates Pawdesk. When a pet-care business uses Pawdesk to manage its clients and appointments, the business decides how it uses those booking records. If your request concerns a specific appointment, contact the business first.</> },
-    { title: 'Information we receive', content: <>Pawdesk processes account names, email addresses, business details, and booking information, including pet details and care notes you enter. We also receive information you provide in support requests. Stripe receives payment details when you pay for a subscription. Pawdesk receives subscription and billing status from Stripe.</> },
+    { title: 'Who handles your information', content: <>{site.operator} operates Open Paw. When a pet-care business uses Open Paw to manage its clients and appointments, the business decides how it uses those booking records. If your request concerns a specific appointment, contact the business first.</> },
+    { title: 'Information we receive', content: <>Open Paw processes account names, email addresses, business details, and booking information, including pet details and care notes you enter. We also receive information you provide in support requests. Stripe receives payment details when you pay for a subscription. Open Paw receives subscription and billing status from Stripe.</> },
     { title: 'How it is used and shared', content: <>We use this information to provide bookings, secure accounts, process subscriptions, and respond to requests. The business receiving a booking can see the information submitted for that visit. Hosting, Stripe, and email delivery providers process relevant information to supply their services. We may disclose information when required by law.</> },
-    { title: 'Cookies and your device', content: <>Pawdesk uses a session cookie to keep you signed in. If you use the installable app, its service worker caches the application files so the app can open when you’re offline. Live account and booking information requires an internet connection.</> },
+    { title: 'Cookies and your device', content: <>Open Paw uses a session cookie to keep you signed in. If you use the installable app, its service worker caches the application files so the app can open when you’re offline. Live account and booking information requires an internet connection.</> },
     { title: 'Retention and requests', content: <>We retain data as needed to provide the service, keep business records, and meet legal obligations. Depending on where you are, you may have rights to access, correct, or delete information about you. For an account or privacy request, {contact}. We may need to confirm your identity.</> },
   ] : [
-    { title: 'The service', content: <>Pawdesk is booking and scheduling software provided by {site.operator}. Pet-care businesses are responsible for the services they offer, their booking and cancellation policies, and their interactions with clients.</> },
+    { title: 'The service', content: <>Open Paw is booking and scheduling software provided by {site.operator}. Pet-care businesses are responsible for the services they offer, their booking and cancellation policies, and their interactions with clients.</> },
     { title: 'Your account and workspace', content: <>Use accurate account information and protect your credentials. Only upload information you have a right to use. You are responsible for the information your business collects and for giving your clients the notices or choices required by applicable law.</> },
     { title: 'Trial, subscriptions, and cancellation', content: <>When subscription billing is enabled, eligible new workspaces start with a {trialDays}-day trial. An order is placed when you complete checkout. Paid subscriptions renew at the selected interval unless you turn off renewal in the billing portal. The price and any applicable tax are shown before you pay. Cancellation takes effect at the end of the paid period unless applicable law requires otherwise.</> },
-    { title: 'Acceptable use', content: <>Use Pawdesk lawfully. Do not attempt unauthorized access, interfere with another workspace, submit fraudulent bookings, or send spam through the service. We may restrict access when necessary to protect the service or its users.</> },
+    { title: 'Acceptable use', content: <>Use Open Paw lawfully. Do not attempt unauthorized access, interfere with another workspace, submit fraudulent bookings, or send spam through the service. We may restrict access when necessary to protect the service or its users.</> },
     { title: 'Support and changes', content: <>For questions about the service or subscription, {contact}. If these terms change, the current version will be available on this page. Rights that cannot be excluded under applicable law remain in effect.</> },
   ];
   return <main id="marketing-main" className="market-wrap legal-page"><div>

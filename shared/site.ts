@@ -18,7 +18,7 @@ export const initialSite: SiteConfig = {
   billingEnabled: false,
   demoEnabled: true,
   recoveryEnabled: false,
-  operator: 'Pawdesk',
+  operator: 'Open Paw',
 };
 
 export interface BillingInfo {
@@ -33,28 +33,28 @@ export interface BillingInfo {
 
 export const marketingPages = {
   '/': {
-    title: 'Pawdesk — Online booking for pet-care businesses',
+    title: 'Open Paw — Online booking for pet-care businesses',
     description: 'Give pet parents a booking link and keep every appointment, service, client and pet in one workspace.',
   },
   '/features': {
-    title: 'Features — Pawdesk',
-    description: 'See how Pawdesk connects online bookings, your calendar, services and pet records.',
+    title: 'Features — Open Paw',
+    description: 'See how Open Paw connects online bookings, your calendar, services and pet records.',
   },
   '/pricing': {
-    title: 'Pricing — Pawdesk',
-    description: 'One Pawdesk plan for your pet-care business, with monthly and annual billing and a 14-day trial.',
+    title: 'Pricing — Open Paw',
+    description: 'One Open Paw plan for your pet-care business, with monthly and annual billing and a 14-day trial.',
   },
   '/help': {
-    title: 'Help & contact — Pawdesk',
-    description: 'Find answers about setting up Pawdesk, managing bookings, and contacting support.',
+    title: 'Help & contact — Open Paw',
+    description: 'Find answers about setting up Open Paw, managing bookings, and contacting support.',
   },
   '/privacy': {
-    title: 'Privacy policy — Pawdesk',
-    description: 'Learn how Pawdesk handles account information, booking records, payment information, and privacy requests.',
+    title: 'Privacy policy — Open Paw',
+    description: 'Learn how Open Paw handles account information, booking records, payment information, and privacy requests.',
   },
   '/terms': {
-    title: 'Terms of service — Pawdesk',
-    description: 'Terms for using the Pawdesk scheduling and booking service.',
+    title: 'Terms of service — Open Paw',
+    description: 'Terms for using the Open Paw scheduling and booking service.',
   },
 } as const;
 

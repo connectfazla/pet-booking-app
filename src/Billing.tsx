@@ -39,7 +39,7 @@ export function Billing({ info, site, onRefresh }: {
   }
 
   const paid = info?.subscription === 'active' || info?.subscription === 'trialing';
-  const title = paid ? 'Pawdesk Studio' : info?.access ? `${trialDays}-day trial` : 'Choose a plan';
+  const title = paid ? 'Open Paw Studio' : info?.access ? `${trialDays}-day trial` : 'Choose a plan';
   const price = site.prices?.[interval];
 
   return <>

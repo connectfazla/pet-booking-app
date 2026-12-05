@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { addDays, formatDate, formatTime, localDateTime, money } from '../shared/domain';
 import type { Booking, PublicPage, Service, Workspace } from '../shared/domain';
 import { ApiError, api, message } from './api';
-import { Brand, Btn, Empty, ErrorText, Field, KindIcon, PageState, useSubmit } from './ui';
+import { Brand, Btn, Empty, ErrorText, Field, KindIcon, PageState, WeekPicker, useSubmit } from './ui';
 
 type Receipt = Pick<Booking, 'id' | 'date' | 'time' | 'status'>;
 
@@ -20,6 +20,11 @@ function requestId() {
 function useSlots(endpoint: string, serviceId: string, date: string, exclude?: string) {
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState<{ token: string; slots: string[]; error: string }>();
+  useEffect(() => {
+    const reconnect = () => setVersion(value => value + 1);
+    window.addEventListener('online', reconnect);
+    return () => window.removeEventListener('online', reconnect);
+  }, []);
   const query = new URLSearchParams({ serviceId, date });
   if (exclude) query.set('exclude', exclude);
   const url = `${endpoint}/availability?${query}`;
@@ -47,11 +52,14 @@ function TimeFields({ timezone, date, setDate, time, setTime, availability, same
   const { date: today } = localDateTime(timezone);
   const slots = sameDateTime && !availability.slots.includes(sameDateTime)
     ? [sameDateTime, ...availability.slots].sort() : availability.slots;
+  const latest = addDays(today, 90);
+  const selectDate = (value: string) => {
+    setDate(value);
+    setTime('');
+  };
   return <>
-    <Field label="Date"><input type="date" value={date} min={today} max={addDays(today, 90)} required onChange={event => {
-      setDate(event.target.value);
-      setTime('');
-    }} /></Field>
+    {buttons && <WeekPicker date={date >= today && date <= latest ? date : today} today={today} min={today} max={latest} onChange={selectDate} />}
+    <Field label={buttons ? 'Choose a date' : 'Date'}><input type="date" value={date} min={today} max={latest} required onChange={event => selectDate(event.target.value)} /></Field>
     {buttons ? <fieldset className="time-fieldset"><legend>Available times</legend>
       <div className="time-options">
         {availability.loading && <p className="muted" role="status">Checking availability…</p>}
@@ -137,33 +145,35 @@ function BookingBackground({ children }: { children: ReactNode }) {
   return <div className="public-page">
     <header className="public-header"><Brand /><span><ShieldCheck size={17} /> Online booking</span></header>
     {children}
-    <footer className="public-footer"><PawPrint size={15} /> Booking powered by Pawdesk</footer>
+    <footer className="public-footer"><PawPrint size={15} /> Booking powered by Open Paw</footer>
   </div>;
 }
 
-export function PublicBooking() {
+export function PublicBooking({ online }: { online: boolean }) {
   const { slug } = useParams();
   const endpoint = `/public/${encodeURIComponent(slug ?? '')}`;
   const [page, setPage] = useState<PublicPage>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
 
+  const ready = Boolean(page && page.slug === slug);
   useEffect(() => {
+    if (ready || !online) return;
     const controller = new AbortController();
-    setPage(undefined);
     setError('');
     api<PublicPage>(endpoint, { signal: controller.signal })
       .then(setPage)
       .catch(error => { if (!controller.signal.aborted) setError(message(error)); });
     return () => controller.abort();
-  }, [endpoint, retry]);
+  }, [endpoint, retry, ready, online]);
 
-  if (error) return <PageState title="Booking page unavailable" description={error} retry={() => setRetry(value => value + 1)} />;
-  if (!page) return <PageState title="Opening booking page…" />;
-  return <PublicFlow key={page.slug} page={page} endpoint={endpoint} />;
+  if (!ready && !online) return <PageState title="You’re offline" description="Reconnect to open this booking page." />;
+  if (error && !ready) return <PageState title="Booking page unavailable" description={error} retry={() => setRetry(value => value + 1)} />;
+  if (!ready || !page) return <PageState title="Opening booking page…" />;
+  return <PublicFlow key={page.slug} page={page} endpoint={endpoint} online={online} />;
 }
 
-function PublicFlow({ page, endpoint }: { page: PublicPage; endpoint: string }) {
+function PublicFlow({ page, endpoint, online }: { page: PublicPage; endpoint: string; online: boolean }) {
   const [id, setId] = useState(requestId);
   const [currentStep, setStep] = useState(0);
   const [service, setService] = useState<Service>();
@@ -226,7 +236,7 @@ function PublicFlow({ page, endpoint }: { page: PublicPage; endpoint: string }) 
           availability={availability} buttons /></div>
         <ErrorText error={error} />
         <div className="public-actions"><Btn onClick={() => setStep(0)}><ArrowLeft size={16} /> Back</Btn>
-          <Btn className="primary" disabled={!time || availability.loading} onClick={() => setStep(2)}>Continue <ArrowRight size={16} /></Btn></div>
+          <Btn className="primary" disabled={!online || !availability.slots.includes(time)} onClick={() => setStep(2)}>Continue <ArrowRight size={16} /></Btn></div>
       </>}
       <form hidden={currentStep !== 2} onSubmit={event => void submit(event, async data => {
         if (currentStep !== 2 || !service) return;
@@ -248,7 +258,7 @@ function PublicFlow({ page, endpoint }: { page: PublicPage; endpoint: string }) 
         </div>
         {currentStep === 2 && <ErrorText error={error} />}
         <div className="public-actions"><Btn disabled={busy} onClick={() => setStep(1)}><ArrowLeft size={16} /> Back</Btn>
-          <Btn className="primary" type="submit" disabled={busy || !time}>{busy ? 'Sending…' : 'Request booking'} <ArrowRight size={16} /></Btn></div>
+          <Btn className="primary" type="submit" disabled={busy || !online || !time}>{busy ? 'Sending…' : 'Request booking'} <ArrowRight size={16} /></Btn></div>
       </form>
     </section>
   </main></BookingBackground>;

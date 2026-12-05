@@ -1,4 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#dc2626"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">PB</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72">
+  <rect width="72" height="72" rx="20" fill="#5943c7"/>
+  <g fill="#fff">
+    <ellipse cx="21" cy="33" rx="5.4" ry="7.5" transform="rotate(-30 21 33)"/>
+    <ellipse cx="30" cy="24.5" rx="5.6" ry="7.8" transform="rotate(-12 30 24.5)"/>
+    <ellipse cx="43.5" cy="25" rx="5.6" ry="7.8" transform="rotate(13 43.5 25)"/>
+    <ellipse cx="52" cy="34" rx="5.3" ry="7.4" transform="rotate(30 52 34)"/>
+    <path d="M36 34c-5.8 0-8 5.9-12.1 9.8-5.8 5.6-2.5 12.4 4.5 11.4 3-.4 4.8-2 7.6-2s4.7 1.5 7.8 2c7 1 10.2-5.8 4.5-11.4C44 39.9 41.8 34 36 34Z"/>
+  </g>
 </svg>

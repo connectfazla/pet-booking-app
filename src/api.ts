@@ -15,7 +15,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
     });
   } catch (error) {
     if (options.signal?.aborted) throw error;
-    throw new ApiError(0, 'Pawdesk couldn’t connect. Check your connection and try again.');
+    throw new ApiError(0, 'Open Paw couldn’t connect. Check your connection and try again.');
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({})) as { error?: string };

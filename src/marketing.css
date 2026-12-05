@@ -101,7 +101,6 @@
 .market-footer-grid > div > strong { color: #f7f6fc; font-size: .84rem; }
 .market-footer-grid > div > a:not(.brand) { color: #d1cede; font-size: .86rem; }
 .market-footer-grid a:hover, .market-footer-end a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.market-footer .brand-period { color: #bcb0ff; }
 .market-footer-brand p { color: #d1cede; font-size: .87rem; }
 .market-footer-end { display: flex; justify-content: space-between; align-items: center; gap: .65rem; color: #d1cede; margin-block-start: 25px; padding-block-start: .83rem; border-block-start: 1px solid #454253; font-size: .78rem; }
 
@@ -193,7 +192,7 @@
   .market-nav { grid-column: 3; grid-row: 1; }
   .market-top-actions { grid-column: 2; grid-row: 1; }
   .market-login { display: none; }
-  .market-top-actions .market-button { min-height: 37px; }
+  .market-top-actions .market-button { min-height: 44px; }
   .market-menu-button { display: inline-flex; }
   .market-nav-list .market-nav-mobile { display: block; }
   .market-nav-list {
@@ -204,7 +203,7 @@
   .market-nav-list[popover] { position: fixed; }
   .market-nav-list:popover-open { display: grid; gap: .1rem; }
   .market-nav-list.menu-open { display: grid; gap: .1rem; }
-  .market-nav-list a { width: 100%; padding: .62rem; }
+  .market-nav-list a { width: 100%; min-height: 44px; padding: .7rem; }
   .landing-hero { gap: 18px; }
   .landing-copy h1 { font-size: clamp(2.5rem, 7vw, 3.6rem); }
   .hero-service { bottom: 21px; left: 10px; width: calc(100% - 20px); }
@@ -219,10 +218,10 @@
 @media (max-width: 560px) {
   .market-wrap { width: calc(100% - 28px); }
   .landing-hero, .feature-intro, .landing-process, .help-grid, .pricing-box { grid-template-columns: minmax(0, 1fr); }
-  .landing-hero { padding-block: 28px 24px; }
+  .landing-hero { padding-block: 32px 24px; gap: 24px; }
   .landing-copy h1 { font-size: clamp(2.85rem, 11vw, 4.34rem); }
   .landing-copy > p:not(.landing-trial) { max-width: 39ch; }
-  .hero-portrait { aspect-ratio: 1.18; }
+  .hero-portrait { aspect-ratio: 1.3; }
   .industry-row ul { gap: .55rem .82rem; }
   .industry-row li { font-size: .8rem; }
   .industry-row li svg { width: 17px; }
@@ -230,6 +229,7 @@
   .landing-process { padding-block-start: 4px; }
   .process-portrait { aspect-ratio: 1.37; }
   .product-section > header { margin-block-end: 16px; }
+  .price-switch button, .preview-switch button { min-height: 44px; }
   .preview-switch button { gap: .24rem; padding-inline: .41rem; font-size: .73rem; }
   .preview-toolbar { gap: .28rem; }
   .preview-toolbar > span { font-size: .71rem; }
